@@ -83,6 +83,67 @@ export function toDateTimeLocalInput(isoString) {
 }
 
 /**
+ * Formats a UTC timestamp as local time only (e.g. 2:30 PM).
+ */
+export function formatLocalTime(isoString) {
+  if (!isoString) {
+    return "—";
+  }
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+  return new Intl.DateTimeFormat(undefined, {
+    timeStyle: "short",
+  }).format(date);
+}
+
+/**
+ * Converts a UTC ISO string into local HH:mm for <input type="time">.
+ */
+export function toTimeInputFromIso(isoString) {
+  if (!isoString) {
+    return "";
+  }
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/**
+ * Combines local YYYY-MM-DD and HH:mm strings into a UTC ISO string.
+ */
+export function combineLocalDateAndTimeToIso(dateStr, timeStr) {
+  if (!dateStr || !timeStr) {
+    return null;
+  }
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeStr);
+  if (!dateMatch || !timeMatch) {
+    return null;
+  }
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const hours = Number(timeMatch[1]);
+  const minutes = Number(timeMatch[2]);
+
+  const localDate = new Date(year, month - 1, day, hours, minutes, 0, 0);
+  if (
+    Number.isNaN(localDate.getTime()) ||
+    localDate.getFullYear() !== year ||
+    localDate.getMonth() !== month - 1 ||
+    localDate.getDate() !== day
+  ) {
+    return null;
+  }
+  return localDate.toISOString();
+}
+
+/**
  * Converts a UTC ISO string into local YYYY-MM-DD for <input type="date">.
  */
 export function toDateInputFromIso(isoString) {

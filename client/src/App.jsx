@@ -7,6 +7,7 @@ import { RegisterPage } from "./pages/RegisterPage.jsx";
 import { DashboardPage } from "./pages/DashboardPage.jsx";
 import { ApplicationsPage } from "./pages/ApplicationsPage.jsx";
 import { ApplicationDetailsPage } from "./pages/ApplicationDetailsPage.jsx";
+import { CalendarPage } from "./pages/CalendarPage.jsx";
 import { ResumeAnalyzerPage } from "./pages/ResumeAnalyzerPage.jsx";
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
               path="/applications/:id"
               element={<ApplicationDetailsPage />}
             />
+            <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/resume-analyzer" element={<ResumeAnalyzerPage />} />
           </Route>
 

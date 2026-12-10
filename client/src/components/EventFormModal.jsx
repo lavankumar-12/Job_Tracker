@@ -1,20 +1,29 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { EVENT_TYPES } from "../utils/constants.js";
-import { toDateTimeLocalInput } from "../utils/dates.js";
+import {
+  combineLocalDateAndTimeToIso,
+  toDateInputFromIso,
+  toTimeInputFromIso,
+} from "../utils/dates.js";
 
 export function EventFormModal({
   open,
   initialEvent = null,
+  defaultDate = "",
+  applications = null,
   onClose,
   onSubmit,
 }) {
   const isEditing = Boolean(initialEvent?._id);
+  const needsAppSelect = Array.isArray(applications) && !isEditing;
 
   const [form, setForm] = useState(() => ({
+    applicationId: applications?.[0]?._id || "",
     type: initialEvent?.type || "assessment",
     title: initialEvent?.title || "",
-    scheduledAt: toDateTimeLocalInput(initialEvent?.scheduledAt) || "",
+    date: toDateInputFromIso(initialEvent?.scheduledAt) || defaultDate || "",
+    time: toTimeInputFromIso(initialEvent?.scheduledAt) || "",
     notes: initialEvent?.notes || "",
   }));
 
@@ -26,10 +35,12 @@ export function EventFormModal({
 
   function validateClient() {
     const nextErrors = {};
-    if (!form.title.trim()) nextErrors.title = "Title is required";
-    if (!form.scheduledAt) {
-      nextErrors.scheduledAt = "Date and time are required";
+    if (needsAppSelect && !form.applicationId) {
+      nextErrors.applicationId = "Please select an application";
     }
+    if (!form.title.trim()) nextErrors.title = "Title is required";
+    if (!form.date) nextErrors.date = "Date is required";
+    if (!form.time) nextErrors.time = "Time is required";
     return nextErrors;
   }
 
@@ -42,20 +53,20 @@ export function EventFormModal({
       return;
     }
 
+    const scheduledAtIso = combineLocalDateAndTimeToIso(form.date, form.time);
+    if (!scheduledAtIso) {
+      setErrors({ date: "Enter a valid date and time" });
+      return;
+    }
+
     setErrors({});
     setSubmitting(true);
     try {
-      const localDate = new Date(form.scheduledAt);
-      if (Number.isNaN(localDate.getTime())) {
-        setErrors({ scheduledAt: "Enter a valid date and time" });
-        setSubmitting(false);
-        return;
-      }
-
       await onSubmit({
+        ...(needsAppSelect ? { applicationId: form.applicationId } : {}),
         type: form.type,
         title: form.title.trim(),
-        scheduledAt: localDate.toISOString(),
+        scheduledAt: scheduledAtIso,
         notes: form.notes.trim(),
       });
       onClose();
@@ -101,6 +112,36 @@ export function EventFormModal({
               className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
             >
               {formError}
+            </div>
+          )}
+
+          {needsAppSelect && (
+            <div>
+              <label
+                htmlFor="event-application"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Application <span className="text-rose-600">*</span>
+              </label>
+              <select
+                id="event-application"
+                value={form.applicationId}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, applicationId: e.target.value }))
+                }
+                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              >
+                {applications.map((app) => (
+                  <option key={app._id} value={app._id}>
+                    {app.company} — {app.role}
+                  </option>
+                ))}
+              </select>
+              {errors.applicationId && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {errors.applicationId}
+                </p>
+              )}
             </div>
           )}
 
@@ -153,27 +194,56 @@ export function EventFormModal({
             )}
           </div>
 
-          <div>
-            <label
-              htmlFor="event-scheduledAt"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Date &amp; Time <span className="text-rose-600">*</span>
-            </label>
-            <input
-              id="event-scheduledAt"
-              type="datetime-local"
-              required
-              value={form.scheduledAt}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, scheduledAt: e.target.value }))
-              }
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
-            />
-            {errors.scheduledAt && (
-              <p className="mt-1 text-xs text-rose-600">{errors.scheduledAt}</p>
-            )}
+          {/* Separate Date & Time fields */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="event-date"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Date <span className="text-rose-600">*</span>
+              </label>
+              <input
+                id="event-date"
+                type="date"
+                required
+                value={form.date}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, date: e.target.value }))
+                }
+                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              />
+              {errors.date && (
+                <p className="mt-1 text-xs text-rose-600">{errors.date}</p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="event-time"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Time <span className="text-rose-600">*</span>
+              </label>
+              <input
+                id="event-time"
+                type="time"
+                required
+                value={form.time}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, time: e.target.value }))
+                }
+                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              />
+              {errors.time && (
+                <p className="mt-1 text-xs text-rose-600">{errors.time}</p>
+              )}
+            </div>
           </div>
+
+          {errors.scheduledAt && (
+            <p className="text-xs text-rose-600">{errors.scheduledAt}</p>
+          )}
 
           <div>
             <label

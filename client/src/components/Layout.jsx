@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Briefcase,
+  CalendarDays,
   ChevronRight,
   FileSearch,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/applications", label: "Applications", icon: Briefcase, end: false },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays, end: false },
   {
     to: "/resume-analyzer",
     label: "Resume ATS",

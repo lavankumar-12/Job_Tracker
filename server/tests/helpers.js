@@ -4,6 +4,7 @@ import { connectDB } from "../src/config/db.js";
 import { createApp } from "../src/app.js";
 import { User } from "../src/models/User.js";
 import { Application } from "../src/models/Application.js";
+import { ResumeAnalysis } from "../src/models/ResumeAnalysis.js";
 
 const TEST_MONGO_URI =
   process.env.TEST_MONGODB_URI ||
@@ -18,7 +19,11 @@ export async function setupTestDb() {
 }
 
 export async function clearTestDb() {
-  await Promise.all([User.deleteMany({}), Application.deleteMany({})]);
+  await Promise.all([
+    User.deleteMany({}),
+    Application.deleteMany({}),
+    ResumeAnalysis.deleteMany({}),
+  ]);
 }
 
 export async function teardownTestDb() {

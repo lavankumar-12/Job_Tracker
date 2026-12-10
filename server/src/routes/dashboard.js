@@ -1,5 +1,6 @@
 import express from "express";
 import { Application } from "../models/Application.js";
+import { ResumeAnalysis } from "../models/ResumeAnalysis.js";
 import { requireAuth } from "../middleware/auth.js";
 import { APPLICATION_STATUSES, JOB_TYPES } from "../utils/constants.js";
 import { getLocalTodayDateOnly, getLocalWeekBounds } from "../utils/dates.js";
@@ -68,7 +69,14 @@ router.get("/", async (req, res, next) => {
       });
     }
 
-    const applications = await Application.find({ userId: req.user.id }).lean();
+    const [applications, recentResumeAnalyses] = await Promise.all([
+      Application.find({ userId: req.user.id }).lean(),
+      ResumeAnalysis.find({ userId: req.user.id })
+        .select("fileName targetRole score grade createdAt")
+        .sort({ createdAt: -1 })
+        .limit(4)
+        .lean(),
+    ]);
 
     let appliedThisWeek = 0;
     let upcomingInterviewsCount = 0;
@@ -209,6 +217,7 @@ router.get("/", async (req, res, next) => {
       },
       upcomingEvents,
       upcomingDeadlines,
+      recentResumeAnalyses,
       weekBounds: {
         weekStart,
         weekEnd,

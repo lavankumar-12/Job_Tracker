@@ -121,7 +121,7 @@ export function combineLocalDateAndTimeToIso(dateStr, timeStr) {
     return null;
   }
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
-  const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeStr);
+  const timeMatch = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(timeStr);
   if (!dateMatch || !timeMatch) {
     return null;
   }

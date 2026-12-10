@@ -86,11 +86,15 @@ export function CalendarPage() {
 
   useEffect(() => {
     loadApplications();
+    const handleFocus = () => loadApplications();
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
   }, [loadApplications]);
 
-  const { eventsByDay, deadlinesByDay } = useMemo(() => {
+  const { eventsByDay, deadlinesByDay, allScheduledEvents } = useMemo(() => {
     const eventsMap = {};
     const deadlinesMap = {};
+    const allEvents = [];
 
     for (const app of applications) {
       if (app.status === "Saved" && app.deadline) {
@@ -109,15 +113,18 @@ export function CalendarPage() {
       for (const evt of app.events || []) {
         const dayKey = toDateInputFromIso(evt.scheduledAt);
         if (!dayKey) continue;
-        if (!eventsMap[dayKey]) {
-          eventsMap[dayKey] = [];
-        }
-        eventsMap[dayKey].push({
+        const enriched = {
           ...evt,
+          dayKey,
           applicationId: app._id,
           company: app.company,
           role: app.role,
-        });
+        };
+        allEvents.push(enriched);
+        if (!eventsMap[dayKey]) {
+          eventsMap[dayKey] = [];
+        }
+        eventsMap[dayKey].push(enriched);
       }
     }
 
@@ -126,8 +133,13 @@ export function CalendarPage() {
         (a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt)
       );
     }
+    allEvents.sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
 
-    return { eventsByDay: eventsMap, deadlinesByDay: deadlinesMap };
+    return {
+      eventsByDay: eventsMap,
+      deadlinesByDay: deadlinesMap,
+      allScheduledEvents: allEvents,
+    };
   }, [applications]);
 
   const cells = useMemo(
@@ -175,14 +187,21 @@ export function CalendarPage() {
     }
   }
 
+  function jumpToDate(dayKey) {
+    if (!dayKey) return;
+    setSelectedKey(dayKey);
+    const [y, m] = dayKey.split("-").map(Number);
+    if (y && m) {
+      setViewMonth(new Date(y, m - 1, 1));
+    }
+  }
+
   async function handleCreateFromCalendar({ applicationId, ...eventPayload }) {
     await createEvent(applicationId, eventPayload);
     await loadApplications();
     const createdDay = toDateInputFromIso(eventPayload.scheduledAt);
     if (createdDay) {
-      setSelectedKey(createdDay);
-      const [y, m] = createdDay.split("-").map(Number);
-      setViewMonth(new Date(y, m - 1, 1));
+      jumpToDate(createdDay);
     }
   }
 
@@ -307,7 +326,7 @@ export function CalendarPage() {
                     aria-label={`${formatDateOnly(cell.key)}, ${totalItems} item${
                       totalItems === 1 ? "" : "s"
                     }`}
-                    className={`flex min-h-[76px] flex-col rounded-xl border p-1.5 text-left transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:min-h-[92px] sm:p-2 ${
+                    className={`flex min-h-[76px] min-w-0 flex-col overflow-hidden rounded-xl border p-1.5 text-left transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:min-h-[92px] sm:p-2 ${
                       isSelected
                         ? "border-indigo-600 bg-indigo-50/50 ring-1 ring-indigo-600"
                         : cell.inCurrentMonth
@@ -317,13 +336,12 @@ export function CalendarPage() {
                   >
                     <div className="flex w-full items-center justify-between">
                       <span
-                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-                          isToday
-                            ? "bg-indigo-600 text-white"
-                            : cell.inCurrentMonth
-                              ? "text-slate-800"
-                              : "text-slate-400"
-                        }`}
+                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${isToday
+                          ? "bg-indigo-600 text-white"
+                          : cell.inCurrentMonth
+                            ? "text-slate-800"
+                            : "text-slate-400"
+                          }`}
                       >
                         {cell.date.getDate()}
                       </span>
@@ -339,12 +357,11 @@ export function CalendarPage() {
                       {dayEvents.slice(0, 2).map((evt) => (
                         <div
                           key={evt._id}
-                          className={`truncate rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                            evt.completedAt
-                              ? "border-slate-200 bg-slate-100 text-slate-400 line-through"
-                              : EVENT_PILL_STYLES[evt.type] ||
-                                "border-indigo-200 bg-indigo-50 text-indigo-800"
-                          }`}
+                          className={`truncate rounded border px-1.5 py-0.5 text-[10px] font-semibold ${evt.completedAt
+                            ? "border-slate-200 bg-slate-100 text-slate-400 line-through"
+                            : EVENT_PILL_STYLES[evt.type] ||
+                            "border-indigo-200 bg-indigo-50 text-indigo-800"
+                            }`}
                           title={`${evt.company}: ${evt.title}`}
                         >
                           {evt.company} · {evt.title}
@@ -398,7 +415,7 @@ export function CalendarPage() {
             </div>
 
             {selectedDayEvents.length === 0 &&
-            selectedDayDeadlines.length === 0 ? (
+              selectedDayDeadlines.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
                   <CalendarDays className="h-5 w-5" aria-hidden="true" />
@@ -419,11 +436,10 @@ export function CalendarPage() {
                   return (
                     <article
                       key={evt._id}
-                      className={`rounded-xl border p-3.5 transition-colors ${
-                        isCompleted
-                          ? "border-slate-200/70 bg-slate-50/70"
-                          : "border-slate-200 bg-white"
-                      }`}
+                      className={`rounded-xl border p-3.5 transition-colors ${isCompleted
+                        ? "border-slate-200/70 bg-slate-50/70"
+                        : "border-slate-200 bg-white"
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-start gap-2.5">
@@ -436,11 +452,10 @@ export function CalendarPage() {
                               </span>
                             </div>
                             <p
-                              className={`mt-1 text-sm font-bold ${
-                                isCompleted
-                                  ? "text-slate-400 line-through"
-                                  : "text-slate-900"
-                              }`}
+                              className={`mt-1 text-sm font-bold ${isCompleted
+                                ? "text-slate-400 line-through"
+                                : "text-slate-900"
+                                }`}
                             >
                               {evt.title}
                             </p>
@@ -497,6 +512,49 @@ export function CalendarPage() {
                     </Link>
                   </article>
                 ))}
+              </div>
+            )}
+
+            {/* Quick-jump list of all scheduled events across months */}
+            {allScheduledEvents.length > 0 && (
+              <div className="mt-6 border-t border-slate-100 pt-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                    All Scheduled Events ({allScheduledEvents.length})
+                  </h3>
+                </div>
+                <ul className="mt-2.5 max-h-60 space-y-2 overflow-y-auto pr-1">
+                  {allScheduledEvents.map((evt) => (
+                    <li key={evt._id}>
+                      <button
+                        type="button"
+                        onClick={() => jumpToDate(evt.dayKey)}
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
+                          evt.dayKey === selectedKey
+                            ? "border-indigo-300 bg-indigo-50/70"
+                            : "border-slate-200/80 bg-slate-50/60 hover:border-indigo-200 hover:bg-white"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p
+                            className={`truncate font-semibold ${
+                              evt.completedAt
+                                ? "text-slate-400 line-through"
+                                : "text-slate-800"
+                            }`}
+                          >
+                            {evt.company} · {evt.title}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {formatDateOnly(evt.dayKey)} at{" "}
+                            {formatLocalTime(evt.scheduledAt)}
+                          </p>
+                        </div>
+                        <EventTypeBadge type={evt.type} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </section>

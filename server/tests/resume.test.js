@@ -130,4 +130,71 @@ describe("Resume ATS Analyzer", () => {
     assert.equal(badFileRes.status, 400);
     assert.match(badFileRes.body.error, /unsupported file format/i);
   });
+
+  it("saves uploaded resume history, enforces user ownership, and allows deletion", async () => {
+    const userA = await createCsrfClient();
+    const userB = await createCsrfClient();
+
+    await userA.post("/api/auth/register", {
+      name: "User A",
+      email: "resumea@example.com",
+      password: "password123",
+    });
+    await userB.post("/api/auth/register", {
+      name: "User B",
+      email: "resumeb@example.com",
+      password: "password123",
+    });
+
+    const uploadRes = await userA.agent
+      .post("/api/resume/analyze")
+      .set("X-CSRF-Token", userA.getCsrfToken())
+      .field("targetRole", "SDE Intern")
+      .attach("resume", Buffer.from(SAMPLE_RESUME_TEXT, "utf8"), "ananya_v1.txt");
+
+    assert.equal(uploadRes.status, 200);
+    assert.ok(uploadRes.body.id);
+    const historyId = uploadRes.body.id;
+
+    // User A sees it in history and on dashboard
+    const histA = await userA.get("/api/resume/history");
+    assert.equal(histA.status, 200);
+    assert.equal(histA.body.history.length, 1);
+    assert.equal(histA.body.history[0].fileName, "ananya_v1.txt");
+    assert.equal(histA.body.history[0].targetRole, "SDE Intern");
+    assert.equal(histA.body.history[0].fileData, undefined);
+
+    // Owner can view/download stored file; second user gets 404
+    const fileA = await userA.get(`/api/resume/history/${historyId}/file`);
+    assert.equal(fileA.status, 200);
+    assert.match(fileA.text, /Ananya Sharma/);
+    assert.equal(
+      (await userB.get(`/api/resume/history/${historyId}/file`)).status,
+      404
+    );
+
+    const dashA = await userA.get("/api/dashboard");
+    assert.equal(dashA.status, 200);
+    assert.equal(dashA.body.recentResumeAnalyses.length, 1);
+    assert.equal(dashA.body.recentResumeAnalyses[0].fileName, "ananya_v1.txt");
+
+    // User B does not see User A's history and gets 404 deleting it
+    const histB = await userB.get("/api/resume/history");
+    assert.equal(histB.status, 200);
+    assert.equal(histB.body.history.length, 0);
+    assert.equal(
+      (await userB.del(`/api/resume/history/${historyId}`)).status,
+      404
+    );
+
+    // Invalid ID returns 400
+    assert.equal((await userA.del("/api/resume/history/bad-id")).status, 400);
+
+    // User A can delete their own history entry
+    const delA = await userA.del(`/api/resume/history/${historyId}`);
+    assert.equal(delA.status, 200);
+
+    const histAAfter = await userA.get("/api/resume/history");
+    assert.equal(histAAfter.body.history.length, 0);
+  });
 });

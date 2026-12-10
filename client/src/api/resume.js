@@ -16,3 +16,13 @@ export function analyzeResume({
     body: formData,
   });
 }
+
+export function fetchResumeHistory() {
+  return apiRequest("/api/resume/history");
+}
+
+export function deleteResumeHistoryItem(id) {
+  return apiRequest(`/api/resume/history/${id}`, {
+    method: "DELETE",
+  });
+}

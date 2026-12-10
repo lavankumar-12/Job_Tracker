@@ -59,6 +59,7 @@ export async function apiRequest(path, options = {}) {
     ...options,
     method,
     headers,
+    cache: "no-store",
     credentials: "same-origin",
     body:
       options.body === undefined

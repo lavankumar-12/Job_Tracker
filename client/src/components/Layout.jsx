@@ -55,9 +55,11 @@ export function Layout() {
         {/* Brand Header */}
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-950/60">
-              <Briefcase className="h-4.5 w-4.5" aria-hidden="true" />
-            </div>
+            <img
+              src="/brand-icon.png"
+              alt="CareerTrack"
+              className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-md shadow-indigo-950/60"
+            />
             <div>
               <span className="font-display text-base font-bold tracking-tight text-white">
                 CareerTrack
@@ -189,9 +191,11 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md md:hidden">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-xs">
-              <Briefcase className="h-4 w-4" aria-hidden="true" />
-            </div>
+            <img
+              src="/brand-icon.png"
+              alt="CareerTrack"
+              className="h-8 w-8 shrink-0 rounded-lg object-cover shadow-xs"
+            />
             <span className="font-display text-sm font-bold text-slate-900">
               CareerTrack
             </span>

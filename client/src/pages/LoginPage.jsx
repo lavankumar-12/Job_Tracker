@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  Briefcase,
   CalendarClock,
   Eye,
   EyeOff,
@@ -69,9 +68,11 @@ export function LoginPage() {
 
         <div className="relative">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-950/60">
-              <Briefcase className="h-5 w-5" aria-hidden="true" />
-            </div>
+            <img
+              src="/brand-icon.png"
+              alt="CareerTrack"
+              className="h-10 w-10 shrink-0 rounded-xl object-cover shadow-lg shadow-indigo-950/60"
+            />
             <div>
               <span className="font-display text-lg font-bold tracking-tight text-white">
                 CareerTrack
@@ -163,9 +164,11 @@ export function LoginPage() {
       <div className="flex flex-1 items-center justify-center px-4 py-12 sm:px-8">
         <div className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-8 shadow-sm">
           <div className="mb-7 flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white">
-              <Briefcase className="h-5 w-5" aria-hidden="true" />
-            </div>
+            <img
+              src="/brand-icon.png"
+              alt="CareerTrack"
+              className="h-10 w-10 shrink-0 rounded-xl object-cover"
+            />
             <span className="font-display text-lg font-bold text-slate-900">
               CareerTrack
             </span>

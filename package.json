@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "description": "Job Application Tracker for students and freshers",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
+    "build:render": "npm --prefix server install --omit=dev && npm --prefix client install --include=dev && npm --prefix client run build",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
     "build": "npm --prefix client run build",
